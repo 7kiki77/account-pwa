@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff7eb6">
+<link rel="manifest" href="manifest.json">
+<title>蓝粉轻记账 PWA</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:linear-gradient(180deg,#eef5ff,#fff1f8);padding:16px;color:#243447}
+.card{background:#fff;border-radius:24px;padding:18px;max-width:720px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.hero{background:linear-gradient(135deg,#6ea8ff,#ff7eb6);color:#fff}
+.big{font-size:40px;font-weight:800;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:rgba(255,255,255,.2);padding:12px;border-radius:18px}
+input,select,button{width:100%;height:48px;border-radius:16px;border:1px solid #ddd;padding:0 12px;font-size:16px;margin-top:8px}
+button{background:linear-gradient(135deg,#6ea8ff,#ff7eb6);color:#fff;border:0;font-weight:700}
+.item{padding:12px;border:1px solid #eee;border-radius:16px;margin-top:10px;background:#fff}
+.row{display:flex;justify-content:space-between}
+.small{color:#789;font-size:13px}
+</style>
+</head>
+<body>
+<div class="card hero">
+<div>💗 蓝粉轻记账 PWA</div>
+<div class="big" id="balance">¥0.00</div>
+<div class="grid">
+<div class="box"><div>总收入</div><b id="income">¥0.00</b></div>
+<div class="box"><div>总支出</div><b id="expense">¥0.00</b></div>
+</div>
+</div>
+
+<div class="card">
+<h3>✍️ 添加记录</h3>
+<input id="date" type="date">
+<input id="amount" type="number" placeholder="金额">
+<select id="type">
+<option value="expense">支出</option>
+<option value="income">收入</option>
+</select>
+<input id="category" placeholder="分类">
+<input id="note" placeholder="备注">
+<button onclick="add()">添加记录</button>
+</div>
+
+<div class="card">
+<h3>📋 账单明细</h3>
+<div id="list"></div>
+</div>
+
+<script>
+const KEY='pwa_account_v1';
+let data=[];
+
+function today(){
+ const d=new Date();
+ return d.toISOString().slice(0,10);
+}
+
+function load(){
+ try{
+   data=JSON.parse(localStorage.getItem(KEY)||'[]');
+ }catch(e){data=[];}
+ if(data.length===0){
+   data=[
+    {date:today(),amount:38,type:'expense',category:'餐饮',note:'奶茶'},
+    {date:today(),amount:5000,type:'income',category:'工资',note:'工资到账'}
+   ];
+   save();
+ }
+ render();
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+}
+function add(){
+ const item={
+  date:document.getElementById('date').value||today(),
+  amount:Number(document.getElementById('amount').value||0),
+  type:document.getElementById('type').value,
+  category:document.getElementById('category').value||'其他',
+  note:document.getElementById('note').value||''
+ };
+ if(!item.amount){alert('请输入金额');return;}
+ data.unshift(item);
+ save();
+ render();
+ document.getElementById('amount').value='';
+ document.getElementById('note').value='';
+}
+function render(){
+ let inc=0,exp=0;
+ data.forEach(x=>x.type==='income'?inc+=x.amount:exp+=x.amount);
+ document.getElementById('balance').innerHTML='¥'+(inc-exp).toFixed(2);
+ document.getElementById('income').innerHTML='¥'+inc.toFixed(2);
+ document.getElementById('expense').innerHTML='¥'+exp.toFixed(2);
+
+ document.getElementById('list').innerHTML=data.map((x,i)=>`
+  <div class="item">
+   <div class="row">
+    <b>${x.category}</b>
+    <b style="color:${x.type==='income'?'#4f8ff7':'#ff5ca8'}">
+      ${x.type==='income'?'+':'-'}¥${x.amount.toFixed(2)}
+    </b>
+   </div>
+   <div class="small">${x.date} · ${x.note||'无备注'}</div>
+  </div>
+ `).join('');
+}
+document.getElementById('date').value=today();
+
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js');
+}
+load();
+</script>
+</body>
+</html>

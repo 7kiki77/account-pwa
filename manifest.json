@@ -1,0 +1,9 @@
+{
+  "name": "蓝粉轻记账",
+  "short_name": "轻记账",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff1f8",
+  "theme_color": "#ff7eb6",
+  "icons": []
+}
